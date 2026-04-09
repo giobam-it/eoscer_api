@@ -1,54 +1,79 @@
+// ===============================================
+// 🌱 EOS CER - Backend API
+// server.js (versione stabile e pulita)
+// ===============================================
+
+import dotenv from "dotenv";
+dotenv.config();
+
 import express from "express";
 import mongoose from "mongoose";
-import dotenv from "dotenv";
 import cors from "cors";
-import authRoutes from "./routes/auth.js";
-import impiantiRoutes from "./routes/impianti.js";
 
-dotenv.config();
+// ===============================================
+// 📦 IMPORT DELLE ROTTE (ESM VERSIONE CORRETTA)
+// ===============================================
+import authRoutes from "./routes/auth.js";
+import userRoutes from "./routes/users.js";
+import impiantiRoutes from "./routes/impianti.js";
+import statsRoutes from "./routes/stats.js";
+import testRoutes from "./routes/test.js";  // 👈 aggiunta corretta
+
 const app = express();
 
-// ==============================
-// MIDDLEWARE GLOBALI
-// ==============================
-app.use(cors()); // ✅ Abilita richieste dal frontend (5173)
-app.use(express.json()); // ✅ Parsing JSON
-app.use((req, res, next) => {
-  console.log(`📡 ${req.method} ${req.url}`);
-  next();
-});
+// ===============================================
+// 🔒 VALIDAZIONE CONFIG OBBLIGATORIA
+// ===============================================
+const requiredEnv = ["MONGO_URI", "JWT_SECRET"];
+const missing = requiredEnv.filter((k) => !process.env[k]);
+if (missing.length) {
+  console.error(`❌ Variabili ambiente mancanti: ${missing.join(", ")}`);
+  process.exit(1);
+}
 
-// ==============================
-// CONNESSIONE MONGODB
-// ==============================
-const MONGO_URI =
-  process.env.MONGO_URI ||
-  "mongodb://admin:admin123@localhost:27017/eoscer?authSource=admin";
+// ===============================================
+// 🔧 MIDDLEWARE — devono stare PRIMA delle rotte
+// ===============================================
+const corsOrigin = process.env.CORS_ORIGIN || process.env.FRONTEND_URL || "*";
+app.use(cors({ origin: corsOrigin, credentials: true }));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
+// ===============================================
+// 🔧 LOG CONFIG (SENZA SEGRETI)
+// ===============================================
+console.log("==================================================");
+console.log("🔧 CARICAMENTO CONFIG");
+console.log("NODE_ENV:", process.env.NODE_ENV || "development");
+console.log("CORS_ORIGIN:", corsOrigin);
+console.log("JWT_SECRET:", process.env.JWT_SECRET ? "SET" : "MISSING");
+console.log("==================================================");
+
+// ===============================================
+// 🔌 CONNESSIONE MONGO
+// ===============================================
 mongoose
-  .connect(MONGO_URI)
-  .then(() => console.log("✅ Connessione a MongoDB riuscita"))
-  .catch((err) =>
-    console.error("❌ Errore connessione MongoDB:", err.message)
-  );
+  .connect(process.env.MONGO_URI)
+  .then(() => console.log("✅ Connesso a MongoDB"))
+  .catch((err) => {
+    console.error("❌ Errore MongoDB:", err.message);
+    process.exit(1);
+  });
 
-// ==============================
-// ROTTE API
-// ==============================
+// ===============================================
+// 🚦 ROTTE API
+// ===============================================
 app.use("/api", authRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/impianti", impiantiRoutes);
+app.use("/api/stats", statsRoutes);
+app.use("/api/test", testRoutes);  // 👈 rotta test funzionante
 
-// ==============================
-// ROTTA DI TEST
-// ==============================
-app.get("/", (req, res) => {
-  res.json({ message: "Benvenuto nell'API EOSCER" });
-});
-
-// ==============================
-// AVVIO SERVER
-// ==============================
+// ===============================================
+// 🚀 AVVIO SERVER
+// ===============================================
 const PORT = process.env.PORT || 8000;
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`🚀 Server EOSCER API in ascolto sulla porta ${PORT}`);
+app.listen(PORT, () => {
+  console.log(`🚀 Server API EOS CER avviato sulla porta ${PORT}`);
 });
+

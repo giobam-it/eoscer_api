@@ -1,1 +1,10 @@
 venv/
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+server.log
